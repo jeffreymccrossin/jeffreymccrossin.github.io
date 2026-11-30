@@ -25,10 +25,10 @@ description: Ressources et ateliers pour les cours enseignés.
   <h3>PSE1208 · Introduction à la psychoéducation</h3>
   <p><strong>Atelier du 1<sup>er</sup> décembre 2026 — Concevoir et ajuster une intervention</strong></p>
   <ul>
-    <li><a href="https://jeffreymccrossin.github.io/pse1208-atelier-2026-12-01/carte-intervention.html">Carte conceptuelle interactive de l’intervention</a></li>
-    <li><a href="https://jeffreymccrossin.github.io/pse1208-atelier-2026-12-01/exemple-fluppy.html">Exemple guidé · Fluppy en maternelle</a></li>
-    <li><a href="https://jeffreymccrossin.github.io/pse1208-atelier-2026-12-01/atelier-balado.html">Fiche d’équipe · Étude de cas audio</a></li>
-    <li><a href="https://jeffreymccrossin.github.io/pse1208-atelier-2026-12-01/carte-intervention.pdf">Version PDF complète (hors ligne / impression)</a></li>
+    <li><a href="https://jeffreymccrossin.github.io/pse1208-atelier-2026-12-01/carte-intervention.html">Carte conceptuelle interactive de l’intervention</a> · <a href="https://jeffreymccrossin.github.io/pse1208-atelier-2026-12-01/carte-intervention.html?print=1">Version PDF / Imprimer</a></li>
+    <li><a href="https://jeffreymccrossin.github.io/pse1208-atelier-2026-12-01/exemple-fluppy.html">Exemple guidé · Fluppy en maternelle</a> · <a href="https://jeffreymccrossin.github.io/pse1208-atelier-2026-12-01/exemple-fluppy.html?print=1">Version PDF / Imprimer</a></li>
+    <li><a href="https://jeffreymccrossin.github.io/pse1208-atelier-2026-12-01/atelier-balado.html">Fiche d’équipe · Étude de cas audio</a> · <a href="https://jeffreymccrossin.github.io/pse1208-atelier-2026-12-01/atelier-balado.html?print=1">Version PDF / Imprimer</a></li>
+    <li><a href="https://jeffreymccrossin.github.io/pse1208-atelier-2026-12-01/pratique-concepts.html">Espace de pratique · Cartes éclair, QCM et schémas</a></li>
   </ul>
 </div>
 
