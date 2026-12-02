@@ -48,17 +48,50 @@ header > * { pointer-events: auto; }
 .btn[aria-pressed="true"] { background: #1e3a8a; border-color: #60a5fa; }
 
 #panel {
-  position: fixed; z-index: 6; left: 16px; top: 76px;
-  width: min(370px, calc(100vw - 32px));
-  max-height: calc(100dvh - 96px);
+  position: fixed; z-index: 6; left: 0; top: 64px; bottom: 16px;
+  width: min(320px, calc(100vw - 36px));
   display: flex; flex-direction: column;
   background: var(--surface);
   backdrop-filter: blur(12px);
   border: 1px solid var(--border);
-  border-radius: 15px;
+  border-left: none;
+  border-radius: 0 15px 15px 0;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
+  overflow: visible;
+  transform: translateX(0);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
+#panel.collapsed {
+  transform: translateX(-100%);
+}
+#panel.dragging {
+  transition: none;
+}
+#drawer-handle {
+  position: absolute;
+  top: 50%; right: -26px;
+  transform: translateY(-50%);
+  width: 26px; height: 68px;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: none;
+  border-radius: 0 11px 11px 0;
+  box-shadow: 6px 0 18px rgba(0, 0, 0, 0.35);
+  color: #cbd5e1;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+}
+#drawer-handle:hover { background: #1e2d45; border-color: #60a5fa; }
+#drawer-handle:active { cursor: grabbing; }
+.grip-line {
+  display: block;
+  width: 2px; height: 22px;
+  border-radius: 2px;
+  background: #94a3b8;
+}
+#drawer-handle:hover .grip-line { background: #e2e8f0; }
 .panel-head {
   display: flex; align-items: center; justify-content: space-between;
   gap: 8px; padding: 14px 16px 8px;
@@ -176,15 +209,33 @@ header > * { pointer-events: auto; }
   .btn { padding: 6px 8px; font-size: 11px; }
   #panel {
     top: auto; bottom: 0; left: 0; right: 0;
-    width: 100vw; max-height: 58dvh;
+    width: 100vw; max-height: 60dvh;
     border-radius: 16px 16px 0 0;
+    border: 1px solid var(--border);
     border-left: none; border-right: none; border-bottom: none;
+    transform: translateY(0);
+  }
+  #panel.collapsed {
+    transform: translateY(100%);
+  }
+  #drawer-handle {
+    top: -28px; right: auto; left: 50%;
+    transform: translateX(-50%);
+    width: 74px; height: 28px;
+    flex-direction: column; gap: 4px;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .grip-line {
+    width: 28px; height: 2px;
   }
   .intro { display: none; }
   #status { right: 10px; bottom: auto; top: 56px; font-size: 10.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .btn { transition: none; }
+  .btn, #panel { transition: none; }
 }
 </style>
 </head>
@@ -201,7 +252,7 @@ header > * { pointer-events: auto; }
     <button class="btn" id="tour-btn" type="button">Guided tour</button>
     <button class="btn" id="dim-btn" type="button" aria-pressed="false">2D view</button>
     <button class="btn" id="show-all-btn" type="button" aria-pressed="true">Focus view</button>
-    <button class="btn" id="toggle-panel-btn" type="button" aria-expanded="true" aria-controls="panel">Hide panel</button>
+    <button class="btn" id="toggle-panel-btn" type="button" aria-expanded="false" aria-controls="panel">Explorer</button>
     <button class="btn" id="export-btn" type="button">Export JSON</button>
     <button class="btn" id="import-btn" type="button">Import JSON</button>
     <button class="btn primary" id="reset-curated-btn" type="button">Reset curated</button>
@@ -215,10 +266,14 @@ header > * { pointer-events: auto; }
   <button class="btn" id="tour-exit" type="button">Exit</button>
 </div>
 
-<aside id="panel" aria-label="Network explorer">
+<aside id="panel" class="collapsed" aria-label="Network explorer">
+  <button id="drawer-handle" type="button" aria-label="Toggle explorer drawer" aria-expanded="false" aria-controls="panel" title="Drag or click to open/tuck explorer">
+    <span class="grip-line" aria-hidden="true"></span>
+    <span class="grip-line" aria-hidden="true"></span>
+  </button>
   <div class="panel-head">
     <h1>Explore the network</h1>
-    <button class="btn" id="dismiss-panel-btn" type="button" aria-label="Dismiss panel">Close</button>
+    <button class="btn" id="dismiss-panel-btn" type="button" aria-label="Tuck explorer">Tuck</button>
   </div>
   <div class="panel-body">
     <p class="intro">Start from Family support, Family theory, or Neurodisability—or search by name. Click any legend chip to filter by type.</p>
@@ -230,7 +285,6 @@ header > * { pointer-events: auto; }
     <ul class="node-list" id="node-list" aria-labelledby="list-heading"></ul>
   </div>
 </aside>
-<button class="btn primary" id="reopen-panel" type="button">Open explorer</button>
 
 <div id="status" role="status">Loading curated network…</div>
 <input id="file" type="file" accept=".json,application/json" />
@@ -691,6 +745,7 @@ function selectNode(nodeId, moveCamera) {
   if (graph) graph.nodeColor(graph.nodeColor());
   renderDetail();
   renderList();
+  setPanelVisible(true);
   if (moveCamera) focusCameraOn(n);
 }
 
@@ -751,9 +806,12 @@ async function fetchCurated() {
 function setPanelVisible(visible) {
   const panel = document.getElementById('panel');
   const toggleBtn = document.getElementById('toggle-panel-btn');
-  panel.classList.toggle('hidepanel', !visible);
-  toggleBtn.textContent = visible ? 'Hide panel' : 'Show panel';
+  const handle = document.getElementById('drawer-handle');
+  panel.style.transform = '';
+  panel.classList.toggle('collapsed', !visible);
+  toggleBtn.textContent = visible ? 'Tuck explorer' : 'Explorer';
   toggleBtn.setAttribute('aria-expanded', String(visible));
+  if (handle) handle.setAttribute('aria-expanded', String(visible));
 }
 
 document.getElementById('search').addEventListener('input', e => {
@@ -815,11 +873,71 @@ document.getElementById('show-all-btn').onclick = e => {
 };
 
 document.getElementById('toggle-panel-btn').onclick = () => {
-  const hidden = document.getElementById('panel').classList.contains('hidepanel');
-  setPanelVisible(hidden);
+  const isCollapsed = document.getElementById('panel').classList.contains('collapsed');
+  setPanelVisible(isCollapsed);
 };
 document.getElementById('dismiss-panel-btn').onclick = () => setPanelVisible(false);
-document.getElementById('reopen-panel').onclick = () => setPanelVisible(true);
+
+(() => {
+  const panel = document.getElementById('panel');
+  const handle = document.getElementById('drawer-handle');
+  if (!panel || !handle) return;
+  let dragging = false;
+  let moved = false;
+  let startPos = 0;
+  let wasCollapsed = true;
+  let size = 320;
+  let isMobile = false;
+
+  handle.addEventListener('pointerdown', e => {
+    dragging = true;
+    moved = false;
+    isMobile = window.innerWidth <= 650;
+    wasCollapsed = panel.classList.contains('collapsed');
+    size = isMobile ? panel.offsetHeight : panel.offsetWidth;
+    startPos = isMobile ? e.clientY : e.clientX;
+    panel.classList.add('dragging');
+    handle.setPointerCapture(e.pointerId);
+  });
+
+  handle.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const pos = isMobile ? e.clientY : e.clientX;
+    const delta = pos - startPos;
+    if (Math.abs(delta) > 5) moved = true;
+    if (isMobile) {
+      const base = wasCollapsed ? size : 0;
+      const offset = Math.max(0, Math.min(size, base + delta));
+      panel.style.transform = `translateY(${offset}px)`;
+    } else {
+      const base = wasCollapsed ? -size : 0;
+      const offset = Math.min(0, Math.max(-size, base + delta));
+      panel.style.transform = `translateX(${offset}px)`;
+    }
+  });
+
+  function finishDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    panel.classList.remove('dragging');
+    try { handle.releasePointerCapture(e.pointerId); } catch {}
+    if (!moved) {
+      setPanelVisible(wasCollapsed);
+      return;
+    }
+    const pos = isMobile ? e.clientY : e.clientX;
+    const delta = pos - startPos;
+    const threshold = Math.min(80, size * 0.25);
+    if (isMobile) {
+      setPanelVisible(wasCollapsed ? delta < -threshold : delta < threshold);
+    } else {
+      setPanelVisible(wasCollapsed ? delta > threshold : delta > -threshold);
+    }
+  }
+
+  handle.addEventListener('pointerup', finishDrag);
+  handle.addEventListener('pointercancel', finishDrag);
+})();
 
 document.getElementById('export-btn').onclick = () => {
   if (!data) return;
@@ -863,7 +981,7 @@ document.getElementById('reset-curated-btn').onclick = async () => {
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    if (window.innerWidth <= 650 && !document.getElementById('panel').classList.contains('hidepanel')) {
+    if (!document.getElementById('panel').classList.contains('collapsed')) {
       setPanelVisible(false);
     } else if (selectedId || searchQuery) {
       returnToOverview();
