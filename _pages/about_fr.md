@@ -7,7 +7,7 @@ subtitle: Travailleur social engagé dans la communauté, thérapeute de couple 
 
 profile:
   align: right
-  image: McCrossin_headshot_mcmaster_2025copy.png
+  image: Jeffrey_McCrossin_official_square.jpg
   image_circular: false # crops the image to make it circular
   more_info: >
     <p>Montréal, Canada</p>
