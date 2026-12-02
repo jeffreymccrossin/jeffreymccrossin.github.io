@@ -10,7 +10,7 @@ description: Interactive 3D map of research themes, projects, community partners
 
 <p style="margin-bottom: 0.75rem; font-size: 0.95rem;">
   Explore connections across <strong>Family support</strong>, <strong>Family theory</strong>, and <strong>Neurodisability</strong>.
-  <a href="{{ '/assets/research-network/index.html' | relative_url }}" target="_blank" rel="noopener noreferrer" style="margin-left: 0.5rem;">Open full screen &nearr;</a>
+  <a href="{{ '/assets/research-network/index.html' | relative_url }}" target="_blank" rel="noopener noreferrer" style="margin-left: 0.5rem;">Open full screen ↗</a>
 </p>
 
 <div style="width: 100%; height: 78vh; min-height: 600px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(148, 163, 184, 0.35); background: #101827;">
