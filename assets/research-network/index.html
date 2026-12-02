@@ -254,7 +254,7 @@ body.edit-mode .edit-only { display: inline-flex; }
     <button class="btn" id="tour-btn" type="button">Guided tour</button>
     <button class="btn" id="dim-btn" type="button" aria-pressed="false">2D view</button>
     <button class="btn" id="show-all-btn" type="button" aria-pressed="true">Focus view</button>
-    <button class="btn" id="toggle-panel-btn" type="button" aria-expanded="false" aria-controls="panel">Explorer</button>
+    <button class="btn" id="toggle-panel-btn" type="button" aria-expanded="true" aria-controls="panel">Tuck explorer</button>
     <button class="btn edit-only" id="export-btn" type="button">Export JSON</button>
     <button class="btn edit-only" id="import-btn" type="button">Import JSON</button>
     <button class="btn primary edit-only" id="reset-curated-btn" type="button">Reset curated</button>
@@ -268,8 +268,8 @@ body.edit-mode .edit-only { display: inline-flex; }
   <button class="btn" id="tour-exit" type="button">Exit</button>
 </div>
 
-<aside id="panel" class="collapsed" aria-label="Network explorer">
-  <button id="drawer-handle" type="button" aria-label="Toggle explorer drawer" aria-expanded="false" aria-controls="panel" title="Drag or click to open/tuck explorer">
+<aside id="panel" aria-label="Network explorer">
+  <button id="drawer-handle" type="button" aria-label="Toggle explorer drawer" aria-expanded="true" aria-controls="panel" title="Drag or click to open/tuck explorer">
     <span class="grip-line" aria-hidden="true"></span>
     <span class="grip-line" aria-hidden="true"></span>
   </button>
