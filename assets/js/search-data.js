@@ -23,6 +23,13 @@ ninja.data = [{
           handler: () => {
             window.location.href = "/contact/";
           },
+        },{id: "nav-research",
+          title: "research",
+          description: "Interactive 3D map of research themes, projects, community partnerships, and publications.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/research/";
+          },
         },{id: "nav-teaching",
           title: "teaching",
           description: "Course materials and student workshop resources.",
