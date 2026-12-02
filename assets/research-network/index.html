@@ -46,6 +46,8 @@ header > * { pointer-events: auto; }
 .btn.primary { background: #2563eb; border-color: #3b82f6; }
 .btn.primary:hover { background: #1d4ed8; }
 .btn[aria-pressed="true"] { background: #1e3a8a; border-color: #60a5fa; }
+.edit-only { display: none; }
+body.edit-mode .edit-only { display: inline-flex; }
 
 #panel {
   position: fixed; z-index: 6; left: 0; top: 64px; bottom: 16px;
@@ -253,9 +255,9 @@ header > * { pointer-events: auto; }
     <button class="btn" id="dim-btn" type="button" aria-pressed="false">2D view</button>
     <button class="btn" id="show-all-btn" type="button" aria-pressed="true">Focus view</button>
     <button class="btn" id="toggle-panel-btn" type="button" aria-expanded="false" aria-controls="panel">Explorer</button>
-    <button class="btn" id="export-btn" type="button">Export JSON</button>
-    <button class="btn" id="import-btn" type="button">Import JSON</button>
-    <button class="btn primary" id="reset-curated-btn" type="button">Reset curated</button>
+    <button class="btn edit-only" id="export-btn" type="button">Export JSON</button>
+    <button class="btn edit-only" id="import-btn" type="button">Import JSON</button>
+    <button class="btn primary edit-only" id="reset-curated-btn" type="button">Reset curated</button>
   </div>
 </header>
 
@@ -999,6 +1001,9 @@ function applyHashDeepLink() {
 }
 
 async function boot() {
+  if (new URLSearchParams(window.location.search).get('edit') === '1') {
+    document.body.classList.add('edit-mode');
+  }
   initGraph();
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
