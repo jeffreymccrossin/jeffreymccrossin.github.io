@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#101827" />
+<title>Research Network — 3D Map</title>
+<style>
+:root {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #edf2fa;
+  background: #101827;
+  --surface: rgba(20, 32, 53, 0.94);
+  --border: #35445c;
+  --muted: #a9bad1;
+  --accent: #3b82f6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; background: #101827; color: #edf2fa; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+#graph { position: fixed; inset: 0; }
+header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px;
+  background: linear-gradient(#101827f2, #10182700);
+  pointer-events: none;
+}
+header > * { pointer-events: auto; }
+.brand { font-weight: 750; font-size: 15px; letter-spacing: .01em; }
+.sub { font-size: 12px; color: var(--muted); }
+.toolbar {
+  margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+}
+.btn {
+  border: 1px solid #47566c; background: #202d40; color: #e6edf7;
+  border-radius: 9px; padding: 7px 10px; font-size: 12px;
+  transition: background 0.15s ease;
+}
+.btn:hover { background: #33445f; }
+.btn.primary { background: #2563eb; border-color: #3b82f6; }
+.btn.primary:hover { background: #1d4ed8; }
+.btn[aria-pressed="true"] { background: #1e3a8a; border-color: #60a5fa; }
+
+#panel {
+  position: fixed; z-index: 6; left: 16px; top: 76px;
+  width: min(370px, calc(100vw - 32px));
+  max-height: calc(100dvh - 96px);
+  display: flex; flex-direction: column;
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 14px 16px 8px;
+}
+.panel-head h1 { font-size: 16px; margin: 0; }
+.panel-body {
+  padding: 0 16px 16px;
+  overflow-y: auto;
+  flex: 1;
+}
+.intro { font-size: 12.5px; color: #b7c5d8; margin: 0 0 10px; line-height: 1.45; }
+#search {
+  width: 100%; padding: 9px 11px; border-radius: 9px;
+  border: 1px solid #445570; background: #0d1726; color: #fff;
+  font-size: 13px;
+}
+.legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 8px; border: 1px solid #42536d; border-radius: 999px;
+  font-size: 11px; color: #d9e5f3; background: transparent;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+.chip:hover { border-color: #93c5fd; }
+.chip.off { opacity: 0.35; text-decoration: line-through; }
+.dot { height: 8px; width: 8px; border-radius: 50%; flex-shrink: 0; }
+
+#tour-bar {
+  display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  z-index: 7; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: 12px;
+  background: rgba(15, 23, 42, 0.95); border: 1px solid #3b82f6;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  max-width: calc(100vw - 24px);
+}
+#tour-bar.active { display: flex; }
+#tour-text { font-size: 12.5px; color: #e2e8f0; max-width: 340px; line-height: 1.35; }
+
+.section-label {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+  color: #9aaec6; margin: 12px 0 6px; font-weight: 600;
+}
+.node-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.node-item-btn {
+  width: 100%; text-align: left;
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 8px 10px; border-radius: 9px;
+  border: 1px solid #33445f; background: rgba(15, 23, 42, 0.72);
+  color: #edf2fa; font-size: 12.5px; line-height: 1.35;
+}
+.node-item-btn:hover { background: #1e2d45; border-color: #546b8c; }
+.node-item-btn.active { border-color: #60a5fa; background: #172a4a; }
+.node-item-meta { display: block; font-size: 11px; color: #9ab0cb; margin-top: 2px; }
+
+#detail {
+  border-top: 1px solid var(--border);
+  margin-top: 12px; padding-top: 12px;
+}
+#detail h2 { font-size: 16px; margin: 4px 0 6px; line-height: 1.3; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; padding: 3px 8px; border-radius: 999px;
+  background: #1e293b; border: 1px solid #475569; color: #cbd5e1;
+}
+.badge.stage { background: #172554; border-color: #3b82f6; color: #bfdbfe; }
+#detail p { font-size: 13px; color: #c7d4e6; line-height: 1.48; margin: 6px 0; }
+.citation-box {
+  background: #0d1726; border: 1px solid #33445f; border-radius: 10px;
+  padding: 10px 12px; margin: 8px 0; font-size: 12.5px; line-height: 1.45; color: #dbe7f7;
+}
+.citation-box a { color: #93c5fd; word-break: break-word; }
+.pub-link-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 8px; padding: 7px 12px; border-radius: 8px;
+  background: #2563eb; border: 1px solid #60a5fa; color: #ffffff !important;
+  font-size: 12.5px; font-weight: 600; text-decoration: none;
+}
+.pub-link-btn:hover { background: #1d4ed8; }
+.conn-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.conn-btn {
+  width: 100%; text-align: left;
+  padding: 8px 10px; border-radius: 9px;
+  border: 1px solid #3c4f6b; background: #19263b; color: #edf2fa;
+  font-size: 12.5px;
+}
+.conn-btn:hover { background: #263854; }
+.conn-rel { display: block; font-size: 11px; color: #93c5fd; margin-bottom: 2px; }
+
+#status {
+  position: fixed; right: 16px; bottom: 14px; z-index: 4;
+  color: #9cacc4; font-size: 11px; text-align: right;
+  background: rgba(16, 24, 39, 0.85); padding: 7px 10px;
+  border-radius: 8px; border: 1px solid #263449;
+}
+#reopen-panel {
+  display: none; position: fixed; left: 14px; bottom: 16px; z-index: 6;
+}
+.hidepanel { display: none !important; }
+.hidepanel + #reopen-panel { display: inline-flex; }
+#file { display: none; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;
+}
+
+@media (max-width: 650px) {
+  header { padding: 9px 10px; flex-wrap: wrap; gap: 6px; }
+  .sub { display: none; }
+  .brand { font-size: 13px; }
+  .toolbar { gap: 4px; }
+  .btn { padding: 6px 8px; font-size: 11px; }
+  #panel {
+    top: auto; bottom: 0; left: 0; right: 0;
+    width: 100vw; max-height: 58dvh;
+    border-radius: 16px 16px 0 0;
+    border-left: none; border-right: none; border-bottom: none;
+  }
+  .intro { display: none; }
+  #status { right: 10px; bottom: auto; top: 56px; font-size: 10.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+}
+</style>
+</head>
+<body>
+<div id="graph" aria-hidden="true"></div>
+
+<header>
+  <div>
+    <div class="brand">Research Network</div>
+    <div class="sub">Family support, Family theory, and Neurodisability</div>
+  </div>
+  <div class="toolbar" role="toolbar" aria-label="Map controls">
+    <button class="btn" id="overview-btn" type="button">Overview</button>
+    <button class="btn" id="tour-btn" type="button">Guided tour</button>
+    <button class="btn" id="dim-btn" type="button" aria-pressed="false">2D view</button>
+    <button class="btn" id="show-all-btn" type="button" aria-pressed="true">Focus view</button>
+    <button class="btn" id="toggle-panel-btn" type="button" aria-expanded="true" aria-controls="panel">Hide panel</button>
+    <button class="btn" id="export-btn" type="button">Export JSON</button>
+    <button class="btn" id="import-btn" type="button">Import JSON</button>
+    <button class="btn primary" id="reset-curated-btn" type="button">Reset curated</button>
+  </div>
+</header>
+
+<div id="tour-bar" role="region" aria-label="Guided tour">
+  <div id="tour-text"></div>
+  <button class="btn" id="tour-prev" type="button">Prev</button>
+  <button class="btn primary" id="tour-next" type="button">Next</button>
+  <button class="btn" id="tour-exit" type="button">Exit</button>
+</div>
+
+<aside id="panel" aria-label="Network explorer">
+  <div class="panel-head">
+    <h1>Explore the network</h1>
+    <button class="btn" id="dismiss-panel-btn" type="button" aria-label="Dismiss panel">Close</button>
+  </div>
+  <div class="panel-body">
+    <p class="intro">Start from Family support, Family theory, or Neurodisability—or search by name. Click any legend chip to filter by type.</p>
+    <label class="sr-only" for="search">Search projects, themes, partners, and publications</label>
+    <input id="search" type="search" placeholder="Search projects, partners, themes, papers…" autocomplete="off" />
+    <div class="legend" id="legend" aria-label="Node types"></div>
+    <div id="detail" aria-live="polite"></div>
+    <div class="section-label" id="list-heading">All items</div>
+    <ul class="node-list" id="node-list" aria-labelledby="list-heading"></ul>
+  </div>
+</aside>
+<button class="btn primary" id="reopen-panel" type="button">Open explorer</button>
+
+<div id="status" role="status">Loading curated network…</div>
+<input id="file" type="file" accept=".json,application/json" />
+
+<script src="https://unpkg.com/three@0.160.1/build/three.min.js"></script>
+<script src="https://unpkg.com/3d-force-graph@1.73.3/dist/3d-force-graph.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+const STORAGE_KEY = 'research-network-curated-v9';
+const CURATED_URL = './network-data.v1.json';
+const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const PALETTE = {
+  Central: '#f59e0b',
+  Theme: '#a78bfa',
+  Program: '#38bdf8',
+  Project: '#60a5fa',
+  Partner: '#34d399',
+  Publication: '#fb7185'
+};
+
+// nodeVal scales volume (radius ~ val^(1/3)), so 64 : 14 : 4 gives ~4.0 : 2.4 : 1.6 visual radii
+const TIER_SIZE = { 1: 64, 2: 14, 3: 4 };
+
+const TOUR_STOPS = [
+  { id: 'peer-support', text: '1/4 · Caregiver peer support connects community partners (L’Étoile de Pacho, Family Support Institute, Université Paris Cité) with hospital evaluations and peer-reviewed studies.' },
+  { id: 'theme:parenting-program-evaluation', text: '2/4 · Parenting program evaluation spans Strongest Families, the Family Check-Up trial, and the Parenting and Neurodisability Systematic Review, linking directly to family resilience.' },
+  { id: 'edi', text: '3/4 · Equity, diversity and inclusion bridges distinct community-led partnerships (Walking Together in Care, Cree-led pathways in Eeyou Istchee) and inclusive peer-support work.' },
+  { id: 'systems', text: '4/4 · Family Systems Intelligence integrates family theory, care navigation, and neurodevelopmental disability service systems.' }
+];
+
+let data = null;
+let selectedId = null;
+let hoveredId = null;
+let showAll = true;
+let is2D = false;
+let tourIndex = -1;
+const hiddenTypes = new Set();
+let searchQuery = '';
+let graph = null;
+let webglReady = false;
+const labelCache = new Map();
+
+function endpointId(ep) {
+  return typeof ep === 'object' && ep !== null ? ep.id : ep;
+}
+
+function validateNetwork(d) {
+  if (!d || typeof d !== 'object') return 'File must contain a JSON object.';
+  if (!Array.isArray(d.nodes) || !Array.isArray(d.links)) return 'Expected "nodes" and "links" arrays.';
+  const ids = new Set();
+  for (const n of d.nodes) {
+    if (!n || typeof n.id !== 'string' || !n.id.trim()) return 'Every node must have a non-empty string "id".';
+    if (typeof n.name !== 'string' || !n.name.trim()) return `Node "${n.id}" is missing a valid "name".`;
+    if (ids.has(n.id)) return `Duplicate node ID found: "${n.id}".`;
+    ids.add(n.id);
+    if (n.tier !== undefined && ![1, 2, 3].includes(Number(n.tier))) {
+      return `Node "${n.id}" has invalid tier "${n.tier}" (expected 1, 2, or 3).`;
+    }
+  }
+  for (let i = 0; i < d.links.length; i++) {
+    const l = d.links[i];
+    const s = endpointId(l && l.source);
+    const t = endpointId(l && l.target);
+    if (!s || !t) return `Link #${i + 1} is missing "source" or "target".`;
+    if (!ids.has(s)) return `Link #${i + 1} references missing source node "${s}".`;
+    if (!ids.has(t)) return `Link #${i + 1} references missing target node "${t}".`;
+  }
+  return null;
+}
+
+function cleanForExport(d) {
+  return {
+    version: d.version || '1.5.0',
+    nodes: d.nodes.map(n => {
+      const out = {
+        id: n.id,
+        name: n.name,
+        type: n.type || 'Project',
+        tier: Number(n.tier) || 3,
+        description: n.description || ''
+      };
+      if (n.stage) out.stage = n.stage;
+      if (n.year !== undefined && n.year !== null) out.year = n.year;
+      if (n.bibKey) out.bibKey = n.bibKey;
+      if (n.doi) out.doi = n.doi;
+      if (n.url) out.url = n.url;
+      if (n.citation) out.citation = n.citation;
+      if (n.image && /^https:\/\//.test(n.image)) out.image = n.image;
+      return out;
+    }),
+    links: d.links.map(l => ({
+      source: endpointId(l.source),
+      target: endpointId(l.target),
+      label: l.label || 'connects to',
+      strength: Number(l.strength) || 1
+    }))
+  };
+}
+
+function saveLocal() {
+  if (!data) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanForExport(data)));
+  } catch (e) {
+    console.warn('Could not save to localStorage', e);
+  }
+}
+
+function getLinksFor(nodeId) {
+  return data.links.filter(l => endpointId(l.source) === nodeId || endpointId(l.target) === nodeId);
+}
+
+function getNeighborIds(nodeId) {
+  const set = new Set();
+  for (const l of getLinksFor(nodeId)) {
+    const s = endpointId(l.source);
+    const t = endpointId(l.target);
+    set.add(s === nodeId ? t : s);
+  }
+  return set;
+}
+
+function getVisibleNodeIds() {
+  const q = searchQuery.trim().toLowerCase();
+  const typeAllowed = n => !hiddenTypes.has(n.type);
+  if (q) {
+    const matches = new Set();
+    for (const n of data.nodes) {
+      if (!typeAllowed(n)) continue;
+      const hay = `${n.name} ${n.type || ''} ${n.stage || ''} ${n.description || ''} ${n.citation || ''}`.toLowerCase();
+      if (hay.includes(q)) matches.add(n.id);
+    }
+    return matches;
+  }
+  if (showAll) {
+    return new Set(data.nodes.filter(typeAllowed).map(n => n.id));
+  }
+  const visible = new Set();
+  for (const n of data.nodes) {
+    if (typeAllowed(n) && (Number(n.tier) || 3) <= 2) visible.add(n.id);
+  }
+  if (selectedId) {
+    visible.add(selectedId);
+    for (const nb of getNeighborIds(selectedId)) {
+      const nbNode = data.nodes.find(k => k.id === nb);
+      if (nbNode && typeAllowed(nbNode)) visible.add(nb);
+    }
+  }
+  return visible;
+}
+
+function getActiveHighlightIds() {
+  const focusId = hoveredId || selectedId;
+  if (!focusId) return null;
+  const set = getNeighborIds(focusId);
+  set.add(focusId);
+  return set;
+}
+
+function makeTextSprite(text, tier) {
+  const key = `${tier}:${text}`;
+  if (labelCache.has(key)) return labelCache.get(key).clone();
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const fontSize = tier === 1 ? 34 : tier === 2 ? 26 : 22;
+  const label = text.length > 36 ? text.slice(0, 35) + '…' : text;
+  ctx.font = `600 ${fontSize}px Inter, -apple-system, sans-serif`;
+  const textWidth = Math.ceil(ctx.measureText(label).width);
+  const padX = 16;
+  const padY = 10;
+  canvas.width = textWidth + padX * 2;
+  canvas.height = fontSize + padY * 2;
+  ctx.font = `600 ${fontSize}px Inter, -apple-system, sans-serif`;
+  ctx.fillStyle = 'rgba(13, 23, 38, 0.82)';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, canvas.width, canvas.height, 10);
+  ctx.fill();
+  ctx.strokeStyle = tier === 1 ? 'rgba(245, 158, 11, 0.7)' : 'rgba(148, 163, 184, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#f8fafc';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, padX, canvas.height / 2 + 1);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.minFilter = THREE.LinearFilter;
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+  const sprite = new THREE.Sprite(material);
+  const scale = tier === 1 ? 0.19 : tier === 2 ? 0.13 : 0.11;
+  sprite.scale.set(canvas.width * scale, canvas.height * scale, 1);
+  sprite.position.set(0, tier === 1 ? 20 : tier === 2 ? 11.5 : 8, 0);
+  labelCache.set(key, sprite);
+  return sprite.clone();
+}
+
+function initGraph() {
+  if (typeof ForceGraph3D === 'undefined' || typeof THREE === 'undefined') {
+    setStatus('3D libraries unavailable — using accessible list view');
+    return;
+  }
+  try {
+    graph = ForceGraph3D()(document.getElementById('graph'))
+      .backgroundColor('#101827')
+      .showNavInfo(false)
+      .nodeId('id')
+      .nodeLabel(n => `${n.name} · ${n.type}${n.stage ? ' · ' + n.stage : ''}`)
+      .nodeColor(n => {
+        const base = PALETTE[n.type] || '#cbd5e1';
+        const hi = getActiveHighlightIds();
+        if (!hi || hi.has(n.id)) return base;
+        return 'rgba(100, 116, 139, 0.25)';
+      })
+      .nodeVal(n => TIER_SIZE[Number(n.tier) || 3] || 5)
+      .nodeThreeObjectExtend(true)
+      .nodeThreeObject(n => {
+        const tier = Number(n.tier) || 3;
+        const focusId = hoveredId || selectedId;
+        const showLabel = tier <= 2 || n.id === focusId || (focusId && getNeighborIds(focusId).has(n.id));
+        if (!showLabel) return null;
+        return makeTextSprite(n.name, tier);
+      })
+      .linkColor(l => {
+        const focusId = hoveredId || selectedId;
+        if (!focusId) return 'rgba(157, 180, 210, 0.32)';
+        const s = endpointId(l.source);
+        const t = endpointId(l.target);
+        return (s === focusId || t === focusId) ? 'rgba(147, 197, 253, 0.9)' : 'rgba(157, 180, 210, 0.08)';
+      })
+      .linkOpacity(0.65)
+      .linkWidth(l => Math.min(3, (l.strength || 1) * 0.7))
+      .linkDirectionalParticles(REDUCED_MOTION ? 0 : 1)
+      .linkDirectionalParticleWidth(1.2)
+      .linkDirectionalParticleSpeed(0.002)
+      .onNodeClick(n => selectNode(n.id, true))
+      .onNodeHover(n => {
+        document.body.style.cursor = n ? 'pointer' : 'default';
+        const nextHover = n ? n.id : null;
+        if (nextHover !== hoveredId) {
+          hoveredId = nextHover;
+          if (graph) {
+            graph.nodeColor(graph.nodeColor());
+            graph.linkColor(graph.linkColor());
+          }
+        }
+      });
+    webglReady = true;
+  } catch (err) {
+    console.warn('WebGL initialization failed, falling back to list view', err);
+    setStatus('WebGL unavailable — using accessible list view');
+  }
+}
+
+function updateGraphVisibility() {
+  if (!graph) return;
+  const visible = getVisibleNodeIds();
+  graph.nodeVisibility(n => visible.has(n.id));
+  graph.linkVisibility(l => visible.has(endpointId(l.source)) && visible.has(endpointId(l.target)));
+  graph.nodeThreeObject(graph.nodeThreeObject());
+  graph.linkColor(graph.linkColor());
+}
+
+function setStatus(msg) {
+  document.getElementById('status').textContent = msg;
+}
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function renderLegend() {
+  const legend = document.getElementById('legend');
+  legend.replaceChildren();
+  for (const [type, color] of Object.entries(PALETTE)) {
+    const chip = el('button', undefined, 'chip' + (hiddenTypes.has(type) ? ' off' : ''));
+    chip.type = 'button';
+    chip.title = `Click to ${hiddenTypes.has(type) ? 'show' : 'hide'} ${type} nodes`;
+    chip.setAttribute('aria-pressed', String(!hiddenTypes.has(type)));
+    const dot = el('span', undefined, 'dot');
+    dot.style.background = color;
+    chip.append(dot, el('span', type));
+    chip.onclick = () => {
+      if (hiddenTypes.has(type)) hiddenTypes.delete(type);
+      else hiddenTypes.add(type);
+      renderLegend();
+      updateGraphVisibility();
+      renderList();
+    };
+    legend.append(chip);
+  }
+}
+
+function renderList() {
+  const ul = document.getElementById('node-list');
+  const heading = document.getElementById('list-heading');
+  ul.replaceChildren();
+  const visible = getVisibleNodeIds();
+  const items = data.nodes
+    .filter(n => visible.has(n.id))
+    .sort((a, b) => (a.tier - b.tier) || a.name.localeCompare(b.name));
+
+  if (searchQuery.trim()) {
+    heading.textContent = `Search results (${items.length})`;
+  } else if (showAll) {
+    heading.textContent = `All items (${items.length})`;
+  } else if (selectedId) {
+    heading.textContent = `Visible network (${items.length})`;
+  } else {
+    heading.textContent = `Entry points & themes (${items.length})`;
+  }
+
+  if (items.length === 0) {
+    ul.append(el('li', 'No matching items.', 'intro'));
+    return;
+  }
+
+  for (const n of items) {
+    const li = document.createElement('li');
+    const btn = el('button', undefined, 'node-item-btn' + (n.id === selectedId ? ' active' : ''));
+    btn.type = 'button';
+    const dot = el('span', undefined, 'dot');
+    dot.style.background = PALETTE[n.type] || '#cbd5e1';
+    dot.style.marginTop = '5px';
+    const wrap = document.createElement('span');
+    wrap.append(el('span', n.name));
+    const metaText = [n.type, n.stage].filter(Boolean).join(' · ');
+    wrap.append(el('span', metaText, 'node-item-meta'));
+    btn.append(dot, wrap);
+    btn.onclick = () => selectNode(n.id, true);
+    li.append(btn);
+    ul.append(li);
+  }
+}
+
+function renderDetail() {
+  const box = document.getElementById('detail');
+  box.replaceChildren();
+  if (!selectedId) {
+    box.append(el('p', 'Select an entry point, theme, project, partner, or publication to inspect its connections.'));
+    return;
+  }
+  const n = data.nodes.find(k => k.id === selectedId);
+  if (!n) return;
+
+  const meta = el('div', undefined, 'meta-row');
+  const typeBadge = el('span', undefined, 'badge');
+  const dot = el('span', undefined, 'dot');
+  dot.style.background = PALETTE[n.type] || '#cbd5e1';
+  typeBadge.append(dot, el('span', n.type));
+  meta.append(typeBadge);
+  if (n.stage) meta.append(el('span', n.stage, 'badge stage'));
+  if (n.year) meta.append(el('span', String(n.year), 'badge'));
+  box.append(meta);
+
+  box.append(el('h2', n.name));
+  box.append(el('p', n.description || 'No description yet.'));
+
+  if (n.citation || n.url || n.doi) {
+    const cit = el('div', undefined, 'citation-box');
+    if (n.citation) cit.append(el('div', n.citation));
+    const href = n.url || (n.doi ? `https://doi.org/${n.doi}` : null);
+    if (href) {
+      const linkWrap = el('div');
+      linkWrap.style.marginTop = '6px';
+      const a = el('a', 'Open publication ↗', 'pub-link-btn');
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      linkWrap.append(a);
+      if (n.doi) {
+        const doiText = el('div', `DOI: ${n.doi}`);
+        doiText.style.marginTop = '6px';
+        doiText.style.fontSize = '11.5px';
+        doiText.style.color = '#9ab0cb';
+        linkWrap.append(doiText);
+      }
+      cit.append(linkWrap);
+    }
+    box.append(cit);
+  }
+
+  const links = getLinksFor(n.id);
+  box.append(el('div', `Connections (${links.length})`, 'section-label'));
+  const ul = el('ul', undefined, 'conn-list');
+  for (const l of links) {
+    const s = endpointId(l.source);
+    const t = endpointId(l.target);
+    const isOutgoing = s === n.id;
+    const otherId = isOutgoing ? t : s;
+    const other = data.nodes.find(k => k.id === otherId);
+    if (!other) continue;
+    const li = document.createElement('li');
+    const btn = el('button', undefined, 'conn-btn');
+    btn.type = 'button';
+    const relText = isOutgoing
+      ? `${n.name} — ${l.label || 'connects to'} →`
+      : `← ${l.label || 'connects to'} (from ${other.type})`;
+    btn.append(el('span', relText, 'conn-rel'));
+    btn.append(el('span', `${other.name}${other.stage ? ' · ' + other.stage : ''}`));
+    btn.onclick = () => selectNode(other.id, true);
+    li.append(btn);
+    ul.append(li);
+  }
+  box.append(ul);
+
+  const backBtn = el('button', 'Back to overview', 'btn');
+  backBtn.type = 'button';
+  backBtn.style.marginTop = '10px';
+  backBtn.onclick = returnToOverview;
+  box.append(backBtn);
+}
+
+function focusCameraOn(node) {
+  if (!graph || !node) return;
+  const neighborIds = getNeighborIds(node.id);
+  const group = [node, ...data.nodes.filter(k => neighborIds.has(k.id))];
+  let cx = 0, cy = 0, cz = 0;
+  for (const m of group) {
+    cx += m.x || 0;
+    cy += m.y || 0;
+    cz += m.z || 0;
+  }
+  cx /= group.length;
+  cy /= group.length;
+  cz /= group.length;
+
+  let maxR = 0;
+  for (const m of group) {
+    const d = Math.hypot((m.x || 0) - cx, (m.y || 0) - cy, (m.z || 0) - cz);
+    if (d > maxR) maxR = d;
+  }
+
+  const dist = Math.max(240, maxR * 2.6 + 80);
+  const cam = graph.cameraPosition();
+  let dx = (cam.x || 0) - cx;
+  let dy = (cam.y || 0) - cy;
+  let dz = (cam.z || 1) - cz;
+  const len = Math.hypot(dx, dy, dz) || 1;
+  dx /= len; dy /= len; dz /= len;
+
+  graph.cameraPosition(
+    { x: cx + dx * dist, y: cy + dy * dist, z: cz + dz * dist },
+    { x: cx, y: cy, z: cz },
+    REDUCED_MOTION ? 0 : 850
+  );
+}
+
+function selectNode(nodeId, moveCamera) {
+  const n = data.nodes.find(k => k.id === nodeId);
+  if (!n) return;
+  selectedId = n.id;
+  try { history.replaceState(null, '', '#node=' + encodeURIComponent(n.id)); } catch {}
+  updateGraphVisibility();
+  if (graph) graph.nodeColor(graph.nodeColor());
+  renderDetail();
+  renderList();
+  if (moveCamera) focusCameraOn(n);
+}
+
+function returnToOverview() {
+  selectedId = null;
+  hoveredId = null;
+  searchQuery = '';
+  document.getElementById('search').value = '';
+  try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch {}
+  updateGraphVisibility();
+  if (graph) graph.nodeColor(graph.nodeColor());
+  renderDetail();
+  renderList();
+  if (graph) graph.zoomToFit(REDUCED_MOTION ? 0 : 750, 90);
+}
+
+function linkDistanceFor(l) {
+  const label = (l.label || '').toLowerCase();
+  const s = Math.min(3, Math.max(1, Number(l.strength) || 1));
+  if (['delivers', 'studies', 'produced', 'evaluates', 'synthesizes', 'partners with'].includes(label)) {
+    return 62 - s * 6;
+  }
+  if (label === 'includes') {
+    return 92 - s * 6;
+  }
+  return 135 - s * 10;
+}
+
+function applyData(nextData, statusText) {
+  data = nextData;
+  selectedId = null;
+  if (graph) {
+    graph.graphData(data);
+    graph.d3Force('charge').strength(n => {
+      const tier = Number(n.tier) || 3;
+      return tier === 1 ? -420 : tier === 2 ? -180 : -95;
+    });
+    graph.d3Force('link').distance(linkDistanceFor);
+    updateGraphVisibility();
+    setTimeout(() => graph.zoomToFit(REDUCED_MOTION ? 0 : 800, 90), 900);
+  }
+  renderLegend();
+  renderDetail();
+  renderList();
+  saveLocal();
+  setStatus(statusText || (webglReady ? 'Curated v1.5 · saved locally' : 'Curated v1.5 · list mode'));
+}
+
+async function fetchCurated() {
+  const res = await fetch(CURATED_URL, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const parsed = await res.json();
+  const err = validateNetwork(parsed);
+  if (err) throw new Error(err);
+  return parsed;
+}
+
+function setPanelVisible(visible) {
+  const panel = document.getElementById('panel');
+  const toggleBtn = document.getElementById('toggle-panel-btn');
+  panel.classList.toggle('hidepanel', !visible);
+  toggleBtn.textContent = visible ? 'Hide panel' : 'Show panel';
+  toggleBtn.setAttribute('aria-expanded', String(visible));
+}
+
+document.getElementById('search').addEventListener('input', e => {
+  searchQuery = e.target.value;
+  updateGraphVisibility();
+  renderList();
+});
+
+function renderTour() {
+  const bar = document.getElementById('tour-bar');
+  if (tourIndex < 0 || tourIndex >= TOUR_STOPS.length) {
+    bar.classList.remove('active');
+    return;
+  }
+  const stop = TOUR_STOPS[tourIndex];
+  document.getElementById('tour-text').textContent = stop.text;
+  bar.classList.add('active');
+  selectNode(stop.id, true);
+}
+
+function exitTour() {
+  tourIndex = -1;
+  document.getElementById('tour-bar').classList.remove('active');
+}
+
+document.getElementById('overview-btn').onclick = () => {
+  exitTour();
+  returnToOverview();
+};
+document.getElementById('tour-btn').onclick = () => {
+  tourIndex = 0;
+  renderTour();
+};
+document.getElementById('tour-prev').onclick = () => {
+  tourIndex = (tourIndex - 1 + TOUR_STOPS.length) % TOUR_STOPS.length;
+  renderTour();
+};
+document.getElementById('tour-next').onclick = () => {
+  tourIndex = (tourIndex + 1) % TOUR_STOPS.length;
+  renderTour();
+};
+document.getElementById('tour-exit').onclick = exitTour;
+
+document.getElementById('dim-btn').onclick = e => {
+  if (!graph) return;
+  is2D = !is2D;
+  e.currentTarget.setAttribute('aria-pressed', String(is2D));
+  e.currentTarget.textContent = is2D ? '3D view' : '2D view';
+  graph.numDimensions(is2D ? 2 : 3);
+  setTimeout(() => graph.zoomToFit(REDUCED_MOTION ? 0 : 700, 90), 500);
+};
+
+document.getElementById('show-all-btn').onclick = e => {
+  showAll = !showAll;
+  e.currentTarget.setAttribute('aria-pressed', String(showAll));
+  e.currentTarget.textContent = showAll ? 'Focus view' : 'Show all';
+  updateGraphVisibility();
+  renderList();
+};
+
+document.getElementById('toggle-panel-btn').onclick = () => {
+  const hidden = document.getElementById('panel').classList.contains('hidepanel');
+  setPanelVisible(hidden);
+};
+document.getElementById('dismiss-panel-btn').onclick = () => setPanelVisible(false);
+document.getElementById('reopen-panel').onclick = () => setPanelVisible(true);
+
+document.getElementById('export-btn').onclick = () => {
+  if (!data) return;
+  const blob = new Blob([JSON.stringify(cleanForExport(data), null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'research-network-v1.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+document.getElementById('import-btn').onclick = () => document.getElementById('file').click();
+
+document.getElementById('file').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const err = validateNetwork(parsed);
+    if (err) throw new Error(err);
+    applyData(parsed, `Imported ${file.name} (${parsed.nodes.length} nodes)`);
+  } catch (err) {
+    alert('Could not import JSON: ' + err.message);
+  }
+  e.target.value = '';
+};
+
+document.getElementById('reset-curated-btn').onclick = async () => {
+  if (!confirm('Reset to the curated research network? Any unsaved local edits will be replaced.')) return;
+  try {
+    const curated = await fetchCurated();
+    localStorage.removeItem(STORAGE_KEY);
+    searchQuery = '';
+    document.getElementById('search').value = '';
+    applyData(curated, 'Curated v1.5 restored');
+  } catch (err) {
+    alert('Could not reload curated network: ' + err.message);
+  }
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (window.innerWidth <= 650 && !document.getElementById('panel').classList.contains('hidepanel')) {
+      setPanelVisible(false);
+    } else if (selectedId || searchQuery) {
+      returnToOverview();
+    }
+  }
+});
+
+function applyHashDeepLink() {
+  const match = window.location.hash.match(/^#node=(.+)$/);
+  if (!match || !data) return;
+  const id = decodeURIComponent(match[1]);
+  if (data.nodes.some(n => n.id === id)) {
+    setTimeout(() => selectNode(id, true), 1100);
+  }
+}
+
+async function boot() {
+  initGraph();
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (!validateNetwork(parsed)) {
+        applyData(parsed, webglReady ? 'Loaded saved local network' : 'Loaded saved network · list mode');
+        applyHashDeepLink();
+        return;
+      }
+    }
+  } catch (e) {
+    console.warn('Ignoring invalid saved network', e);
+  }
+  try {
+    const curated = await fetchCurated();
+    applyData(curated, webglReady ? 'Curated v1.5 · saved locally' : 'Curated v1.5 · list mode');
+    applyHashDeepLink();
+  } catch (err) {
+    setStatus('Serve this folder over HTTP (python3 -m http.server 8000) to load network-data.v1.json');
+    console.error(err);
+  }
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
