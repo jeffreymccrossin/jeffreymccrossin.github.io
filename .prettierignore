@@ -14,3 +14,5 @@ _data/citations.yml
 # Ignore generated Quarto CV export and vendored libs
 assets/html/Jeffrey_McCrossin_CV_2026.html
 assets/html/site_libs/**
+# Ignore standalone interactive 3D research network bundle
+assets/research-network/**
