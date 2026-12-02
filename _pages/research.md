@@ -15,7 +15,7 @@ description: Interactive 3D map of research themes, projects, community partners
 
 <div style="width: 100%; height: 78vh; min-height: 600px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(148, 163, 184, 0.35); background: #101827;">
   <iframe
-    src="{{ '/assets/research-network/index.html' | relative_url }}"
+    src="{{ '/assets/research-network/index.html?v=2' | relative_url }}"
     title="Interactive 3D Research Network"
     style="width: 100%; height: 100%; border: 0; display: block;"
     loading="lazy"
