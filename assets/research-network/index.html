@@ -499,8 +499,10 @@ function initGraph() {
         const base = PALETTE[n.type] || '#cbd5e1';
         const hi = getActiveHighlightIds();
         if (!hi || hi.has(n.id)) return base;
-        return 'rgba(100, 116, 139, 0.25)';
+        return '#344153';
       })
+      .nodeResolution(32)
+      .nodeOpacity(1)
       .nodeVal(n => TIER_SIZE[Number(n.tier) || 3] || 5)
       .nodeThreeObjectExtend(true)
       .nodeThreeObject(n => {
@@ -512,16 +514,13 @@ function initGraph() {
       })
       .linkColor(l => {
         const focusId = hoveredId || selectedId;
-        if (!focusId) return 'rgba(157, 180, 210, 0.32)';
+        if (!focusId) return '#485872';
         const s = endpointId(l.source);
         const t = endpointId(l.target);
-        return (s === focusId || t === focusId) ? 'rgba(147, 197, 253, 0.9)' : 'rgba(157, 180, 210, 0.08)';
+        return (s === focusId || t === focusId) ? '#9dbde1' : '#263246';
       })
-      .linkOpacity(0.65)
-      .linkWidth(l => Math.min(3, (l.strength || 1) * 0.7))
-      .linkDirectionalParticles(REDUCED_MOTION ? 0 : 1)
-      .linkDirectionalParticleWidth(1.2)
-      .linkDirectionalParticleSpeed(0.002)
+      .linkOpacity(1)
+      .linkWidth(0)
       .onNodeClick(n => selectNode(n.id, true))
       .onNodeHover(n => {
         document.body.style.cursor = n ? 'pointer' : 'default';
