@@ -252,6 +252,7 @@ body.edit-mode .edit-only { display: inline-flex; }
   <div class="toolbar" role="toolbar" aria-label="Map controls">
     <button class="btn" id="overview-btn" type="button">Overview</button>
     <button class="btn" id="tour-btn" type="button">Guided tour</button>
+    <button class="btn" id="wheel-mode" type="button" disabled aria-pressed="false" title="Switch between scrolling to pan and scrolling to zoom">Scroll to pan</button>
     <button class="btn" id="dim-btn" type="button" aria-pressed="false">2D view</button>
     <button class="btn" id="show-all-btn" type="button" aria-pressed="true">Focus view</button>
     <button class="btn" id="toggle-panel-btn" type="button" aria-expanded="true" aria-controls="panel">Tuck explorer</button>
@@ -278,7 +279,7 @@ body.edit-mode .edit-only { display: inline-flex; }
     <button class="btn" id="dismiss-panel-btn" type="button" aria-label="Tuck explorer">Tuck</button>
   </div>
   <div class="panel-body">
-    <p class="intro">Start from Family support, Family theory, or Neurodisability—or search by name. Click any legend chip to filter by type.</p>
+    <p class="intro">Start from Family support, Family theory, or Neurodisability—or search by name. Scroll or Shift-drag to pan. Pinch or Ctrl-scroll to zoom. Drag the background to rotate.</p>
     <label class="sr-only" for="search">Search projects, themes, partners, and publications</label>
     <input id="search" type="search" placeholder="Search projects, partners, themes, papers…" autocomplete="off" />
     <div class="legend" id="legend" aria-label="Node types"></div>
@@ -484,6 +485,86 @@ function makeTextSprite(text, tier) {
   return sprite.clone();
 }
 
+function installMapGestures(network) {
+  const canvas = network.renderer().domElement;
+  const camera = network.camera();
+  const controls = network.controls();
+  const mode = document.getElementById('wheel-mode');
+  mode.disabled = false;
+  let wheelZoom = false;
+  mode.onclick = () => {
+    wheelZoom = !wheelZoom;
+    mode.textContent = wheelZoom ? 'Scroll to zoom' : 'Scroll to pan';
+    mode.setAttribute('aria-pressed', String(wheelZoom));
+  };
+
+  function pan(dx, dy) {
+    const distance = camera.position.distanceTo(controls.target);
+    const units = 2 * distance * Math.tan(camera.fov * Math.PI / 360) / canvas.clientHeight;
+    const offset = new THREE.Vector3(dx * units, -dy * units, 0).applyQuaternion(camera.quaternion);
+    camera.position.add(offset);
+    controls.target.add(offset);
+    controls.update();
+  }
+
+  function zoom(factor, x, y) {
+    const bounds = canvas.getBoundingClientRect();
+    const distance = camera.position.distanceTo(controls.target);
+    const next = Math.max(Math.max(camera.near * 2, controls.minDistance || 0),
+      Math.min(controls.maxDistance || Infinity, camera.far * .8, distance * factor));
+    camera.position.sub(controls.target).multiplyScalar(next / distance).add(controls.target);
+    pan((x - bounds.left - bounds.width / 2) * (distance / next - 1),
+        (y - bounds.top - bounds.height / 2) * (distance / next - 1));
+  }
+
+  // Intercept trackpad events before the graph's built-in wheel zoom.
+  const capture = {capture: true, passive: false};
+  canvas.addEventListener('wheel', event => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
+    if (wheelZoom || event.ctrlKey || event.metaKey) {
+      zoom(Math.exp(event.deltaY * unit * (event.ctrlKey ? .009 : .002)), event.clientX, event.clientY);
+    } else {
+      pan(event.deltaX * unit, event.deltaY * unit);
+    }
+  }, capture);
+
+  // Safari provides native trackpad pinch events. Touchscreens retain graph controls.
+  let previousScale = 1;
+  canvas.addEventListener('gesturestart', event => {
+    event.preventDefault();
+    previousScale = event.scale || 1;
+  }, capture);
+  canvas.addEventListener('gesturechange', event => {
+    event.preventDefault();
+    zoom(previousScale / event.scale, event.clientX, event.clientY);
+    previousScale = event.scale;
+  }, capture);
+
+  let drag = null;
+  canvas.addEventListener('pointerdown', event => {
+    if (!event.shiftKey || event.button !== 0) return;
+    event.stopImmediatePropagation();
+    canvas.setPointerCapture(event.pointerId);
+    drag = {id: event.pointerId, x: event.clientX, y: event.clientY};
+  }, capture);
+  canvas.addEventListener('pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    event.stopImmediatePropagation();
+    pan(drag.x - event.clientX, drag.y - event.clientY);
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+  }, capture);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, event => {
+      if (!drag || drag.id !== event.pointerId) return;
+      event.stopImmediatePropagation();
+      drag = null;
+    }, capture);
+  }
+}
+
 function initGraph() {
   if (typeof ForceGraph3D === 'undefined' || typeof THREE === 'undefined') {
     setStatus('3D libraries unavailable — using accessible list view');
@@ -533,6 +614,7 @@ function initGraph() {
           }
         }
       });
+    installMapGestures(graph);
     webglReady = true;
   } catch (err) {
     console.warn('WebGL initialization failed, falling back to list view', err);
