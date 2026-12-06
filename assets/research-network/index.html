@@ -5,6 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#101827" />
 <title>Research Network — 3D Map</title>
+<script>
+(() => {
+  const root = document.documentElement;
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const modes = ['system', 'light', 'dark'];
+  const names = {system:'System', light:'Light', dark:'Dark'};
+  const icons = {system:'◐', light:'☀', dark:'☾'};
+  const key = 'theme';
+  const valid = value => modes.includes(value);
+  const stored = () => { try { return localStorage.getItem(key); } catch { return null; } };
+  const fromURL = null;
+  let mode = valid(fromURL) ? fromURL : (valid(stored()) ? stored() : 'system');
+  const applied = () => mode === 'system' ? (system.matches ? 'dark' : 'light') : mode;
+  function apply() {
+    root.dataset.theme = applied();
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = applied() === 'light' ? '#f4f7fb' : '#101827';
+    const button = document.getElementById('theme-toggle');
+    if (button) {
+      const next = modes[(modes.indexOf(mode) + 1) % modes.length];
+      button.querySelector('.theme-icon').textContent = icons[mode];
+      button.querySelector('.theme-label').textContent = names[mode];
+      button.title = 'Theme: ' + names[mode] + ' · switch to ' + names[next];
+      button.setAttribute('aria-label', 'Theme: ' + names[mode] + '. Switch to ' + names[next] + ' mode.');
+    }
+    window.dispatchEvent(new Event('research-theme-change'));
+  }
+  window.researchThemeLink = (relative) => {
+    const [file, hash] = relative.split('#');
+    const [page, query] = file.split('?');
+    const params = new URLSearchParams(query);
+    params.set('theme', mode);
+    return page + '?' + params + (hash ? '#' + hash : '');
+  };
+  apply();
+  system.addEventListener('change', () => { if (mode === 'system') apply(); });
+  window.addEventListener('storage', event => {
+    if (event.key === key && valid(event.newValue)) { mode = event.newValue; apply(); }
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    const button = document.getElementById('theme-toggle');
+    button.addEventListener('click', () => {
+      mode = modes[(modes.indexOf(mode) + 1) % modes.length];
+      try { localStorage.setItem(key, mode); } catch {}
+      
+      apply();
+    });
+    apply();
+  });
+})();
+</script>
 <style>
 :root {
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -239,6 +290,33 @@ body.edit-mode .edit-only { display: inline-flex; }
 @media (prefers-reduced-motion: reduce) {
   .btn, #panel { transition: none; }
 }
+#theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:.35em;white-space:nowrap;min-height:30px}
+#theme-toggle .theme-icon{width:1.15em;text-align:center;font-size:1.15em;line-height:1}
+:root[data-theme="light"]{color-scheme:light;color:#17263b;background:#f4f7fb;--surface:rgba(255,255,255,.97);--border:#b8cadf;--muted:#445873;--accent:#245cb0}
+:root[data-theme="dark"]{color-scheme:dark}
+html[data-theme="light"] a{color:#194e91}
+html[data-theme="light"] button:focus-visible,html[data-theme="light"] input:focus-visible,html[data-theme="light"] a:focus-visible{outline-color:#1c5da9}
+html[data-theme="light"] body{background:#f4f7fb;color:#17263b}
+html[data-theme="light"] header{background:linear-gradient(#f4f7fbf5,#f4f7fb00)}
+html[data-theme="light"] .btn{background:#fff;border-color:#9cb1cc;color:#173450}
+html[data-theme="light"] .btn:hover,html[data-theme="light"] .btn[aria-pressed=true]{background:#dcecff;border-color:#688bb6;color:#123961}
+html[data-theme="light"] .btn.primary,html[data-theme="light"] .pub-link-btn{background:#245bb7;border-color:#245bb7;color:#fff}
+html[data-theme="light"] .btn.primary:hover,html[data-theme="light"] .pub-link-btn:hover{background:#1a4896}
+html[data-theme="light"] #panel,html[data-theme="light"] #drawer-handle{box-shadow:0 8px 22px #233c5529;color:#344a65}
+html[data-theme="light"] .grip-line,html[data-theme="light"] #drawer-handle:hover .grip-line{background:#6782a0}
+html[data-theme="light"] #drawer-handle:hover{background:#e5effb}
+html[data-theme="light"] :is(.intro,.section-label,.node-item-meta,.question-preview,.shortlist-control,#tour-text,#detail p,#detail .question-card .question-meta){color:#435972}
+html[data-theme="light"] :is(#search,.node-item-btn,.citation-box,.conn-btn,.compare-card,#funding-filter,.filter-select){color:#17263b;background:#fff;border-color:#b5c7dc}
+html[data-theme="light"] #search::placeholder{color:#536880}
+html[data-theme="light"] :is(.node-item-btn:hover,.node-item-btn.active,.conn-btn:hover){background:#e3effe;border-color:#668ab5}
+html[data-theme="light"] .chip{color:#223b53;border-color:#b5c7dc}
+html[data-theme="light"] :is(#tour-path,#tour-bar,#status,#compare-dialog,#detail .question-card){background:#f9fbff;color:#243c56;border-color:#b5c7dc;box-shadow:0 6px 21px #233c551b}
+html[data-theme="light"] #detail .question-card :is(ol,ul){color:#17263b}
+html[data-theme="light"] :is(.citation-box a,.conn-rel,.compare-card a,.start-guide summary){color:#194e91}
+html[data-theme="light"] .badge{background:#eaf0f7;color:#354a60;border-color:#b4c4d6}
+html[data-theme="light"] :is(.badge.stage,.badge.rolling){background:#e5efff;color:#234a80;border-color:#89a8ce}
+html[data-theme="light"] .badge.confirmed{background:#def4e8;color:#185b3d;border-color:#73aa90}
+html[data-theme="light"] :is(.badge.forecast,.badge.pending){background:#fff0d5;color:#714800;border-color:#c6a164}
 </style>
 </head>
 <body>
@@ -250,6 +328,7 @@ body.edit-mode .edit-only { display: inline-flex; }
     <div class="sub">Family support, Family theory, and Neurodisability</div>
   </div>
   <div class="toolbar" role="toolbar" aria-label="Map controls">
+    <button class="btn" id="theme-toggle" type="button" aria-label="Change theme"><span class="theme-icon" aria-hidden="true">◐</span><span class="theme-label">System</span></button>
     <button class="btn" id="overview-btn" type="button">Overview</button>
     <button class="btn" id="tour-btn" type="button">Guided tour</button>
     <button class="btn" id="wheel-mode" type="button" disabled aria-pressed="false" title="Switch between scrolling to pan and scrolling to zoom">Scroll to pan</button>
@@ -451,7 +530,8 @@ function getActiveHighlightIds() {
 }
 
 function makeTextSprite(text, tier) {
-  const key = `${tier}:${text}`;
+  const light = document.documentElement.dataset.theme === 'light';
+  const key = `${light}:${tier}:${text}`;
   if (labelCache.has(key)) return labelCache.get(key).clone();
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
@@ -464,14 +544,14 @@ function makeTextSprite(text, tier) {
   canvas.width = textWidth + padX * 2;
   canvas.height = fontSize + padY * 2;
   ctx.font = `600 ${fontSize}px Inter, -apple-system, sans-serif`;
-  ctx.fillStyle = 'rgba(13, 23, 38, 0.82)';
+  ctx.fillStyle = light ? 'rgba(255, 255, 255, 0.95)' : 'rgba(13, 23, 38, 0.82)';
   ctx.beginPath();
   ctx.roundRect(0, 0, canvas.width, canvas.height, 10);
   ctx.fill();
   ctx.strokeStyle = tier === 1 ? 'rgba(245, 158, 11, 0.7)' : 'rgba(148, 163, 184, 0.45)';
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = light ? '#17263b' : '#f8fafc';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, padX, canvas.height / 2 + 1);
   const texture = new THREE.CanvasTexture(canvas);
@@ -565,6 +645,8 @@ function installMapGestures(network) {
   }
 }
 
+function graphIsLight() { return document.documentElement.dataset.theme === 'light'; }
+
 function initGraph() {
   if (typeof ForceGraph3D === 'undefined' || typeof THREE === 'undefined') {
     setStatus('3D libraries unavailable — using accessible list view');
@@ -572,7 +654,7 @@ function initGraph() {
   }
   try {
     graph = ForceGraph3D()(document.getElementById('graph'))
-      .backgroundColor('#101827')
+      .backgroundColor(graphIsLight() ? '#f4f7fb' : '#101827')
       .showNavInfo(false)
       .nodeId('id')
       .nodeLabel(n => `${n.name} · ${n.type}${n.stage ? ' · ' + n.stage : ''}`)
@@ -595,10 +677,10 @@ function initGraph() {
       })
       .linkColor(l => {
         const focusId = hoveredId || selectedId;
-        if (!focusId) return '#485872';
+        if (!focusId) return graphIsLight() ? '#9baec6' : '#485872';
         const s = endpointId(l.source);
         const t = endpointId(l.target);
-        return (s === focusId || t === focusId) ? '#9dbde1' : '#263246';
+        return (s === focusId || t === focusId) ? (graphIsLight() ? '#365e91' : '#9dbde1') : (graphIsLight() ? '#d7e1ed' : '#263246');
       })
       .linkOpacity(1)
       .linkWidth(0)
@@ -1109,6 +1191,12 @@ async function boot() {
   }
 }
 
+window.addEventListener('research-theme-change', () => {
+  if (!graph) return;
+  graph.backgroundColor(graphIsLight() ? '#f4f7fb' : '#101827');
+  graph.nodeThreeObject(graph.nodeThreeObject());
+  graph.linkColor(graph.linkColor());
+});
 boot();
 })();
 </script>
